@@ -1,5 +1,7 @@
 # langgraph-rag-eval-starter
 
+**简体中文** | [English](./README.en.md)
+
 > A production-oriented Python/FastAPI stateful Agent & RAG starter built with LangGraph (`StateGraph` + `MemorySaver` + native `interrupt()` / `Command(resume=...)` HITL), Hybrid BM25 + Vector RRF retrieval, Self-RAG rewrite guard, SSE streaming, and a 20-case offline evaluation harness.
 
 基于 **Python + FastAPI + LangGraph** 的有状态 AI Agent 与混合检索离线评测脚手架。默认提供**零 API Key 确定性本地模式**（一键跑通状态机、HITL 审批流、SSE 接口与 20 题离线评测），也可通过 `.env` 切换为任意 OpenAI 兼容大模型（OpenAI / DeepSeek / 通义 / vLLM）。
