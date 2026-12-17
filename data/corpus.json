@@ -1,0 +1,98 @@
+[
+  {
+    "id": "doc_sse_utf8",
+    "title": "SSE 流式传输中的 UTF-8 多字节解码",
+    "category": "frontend",
+    "content": "使用 fetch 与 ReadableStream 消费大模型 SSE 接口时，TCP 分片可能将 3 字节汉字或 4 字节 Emoji 截断在相邻两个 Uint8Array 中。正确做法是在整个流生命周期内复用同一个 TextDecoder('utf-8') 实例，并传入 { stream: true } 选项缓存不完整的尾部字节，避免出现替换字符乱码。"
+  },
+  {
+    "id": "doc_sse_race",
+    "title": "AI 对话前端的请求竞态与中止控制",
+    "category": "frontend",
+    "content": "用户快速连发消息或切换会话时，如果旧的 ReadableStream 仍在吐出分片，容易串流污染当前对话气泡。工程上应结合 AbortController 主动中止旧请求，并配合单调递增的 requestId 令牌在回调入口校验，丢弃一切过期流的增量更新。"
+  },
+  {
+    "id": "doc_rag_chunking",
+    "title": "RAG 文档切分与重叠窗口设计",
+    "category": "rag",
+    "content": "RAG 索引阶段切分过长会稀释向量语义并浪费上下文窗口，切分过短则破坏前后文逻辑。常见工程基线是按段落或语义边界切分到 300-600 tokens，并设置 10%-20% 的 overlap 重叠窗口，同时保留 doc_id、title 和 section 元数据以便回答引用溯源。"
+  },
+  {
+    "id": "doc_rag_rrf",
+    "title": "混合检索与 Reciprocal Rank Fusion (RRF)",
+    "category": "rag",
+    "content": "纯向量检索对精确专有名词、错误码（如 ERR_CONNECTION_RESET 或 SQLSTATE 40001）和型号编号召回偏弱，而 BM25 词法检索擅长精确匹配但缺乏同义语义泛化。Reciprocal Rank Fusion (RRF) 通过 score = sum(1 / (k + rank))（常取 k=60）融合两路排名，无需对齐不同检索器的原始分数尺度，显著提升 Recall@K 与 MRR。"
+  },
+  {
+    "id": "doc_rag_rerank",
+    "title": "RAG 两阶段检索与 Cross-Encoder 重排",
+    "category": "rag",
+    "content": "生产级 RAG 通常采用粗排加精排两阶段架构：第一阶段通过 BM25 和向量检索各自召回 Top-20 候选文档并用 RRF 融合；第二阶段使用 Cross-Encoder Reranker 对 Query 与文档对做细粒度交互打分，截取 Top-3 到 Top-5 注入 Prompt，减少噪声上下文引发的幻觉。"
+  },
+  {
+    "id": "doc_self_rag",
+    "title": "Self-RAG 检索自检与查询重写防循环",
+    "category": "agent",
+    "content": "当首轮检索召回的文档与用户问题相关性过低时，Agent 可在生成前引入检索评分节点（Retrieval Grader），若判定不相关则触发 Query Rewrite 改写检索词并重查。工程上必须为 rewrite_count 设置硬上限（通常 1-2 次），超限后兜底拒答或提示补充信息，防止图执行陷入死循环。"
+  },
+  {
+    "id": "doc_langgraph_state",
+    "title": "LangGraph StateGraph 与 Checkpointer 状态持久化",
+    "category": "agent",
+    "content": "LangGraph 通过强类型 StateGraph 将复杂 Agent 拆分为可观测的节点与条件边，配合 Checkpointer（开发环境可用 MemorySaver，生产环境用 PostgresSaver 或 Redis）按 thread_id 持久化每一步快照，实现断线恢复、多轮记忆与时间旅行调试。"
+  },
+  {
+    "id": "doc_langgraph_hitl",
+    "title": "LangGraph Human-in-the-Loop (HITL) 高风险审批",
+    "category": "agent",
+    "content": "当 Agent 需要执行写库、删数据、退款或生产发布等高风险工具调用时，应在执行节点前调用 LangGraph 原生 interrupt() 挂起当前图状态并保存 checkpoint。前端展示待审批参数，人工确认后通过 Command(resume={'approved': true/false}) 从断点恢复执行，严禁绕过审批直接写库。"
+  },
+  {
+    "id": "doc_eval_metrics",
+    "title": "RAG 离线评测核心指标：Recall@K、MRR 与忠实度",
+    "category": "eval",
+    "content": "评估 RAG 系统不能只靠肉眼抽查，应拆分为检索层与生成层指标：检索层看 Recall@K（标准文档是否命中前 K 条）与 MRR（首位相关文档排名的倒数均值）；生成层看 Faithfulness/Groundedness（答案陈述是否严格有检索上下文支撑，不凭空编造）与 Answer Relevance。"
+  },
+  {
+    "id": "doc_quota_atomic",
+    "title": "多租户 AI 服务的算力配额原子扣减",
+    "category": "backend",
+    "content": "在并发调用大模型接口时，先查询余额再扣减的读-改-写模式存在超扣竞态。应使用数据库单条条件更新语句（如 UPDATE quotas SET remaining = remaining - $1 WHERE tenant_id = $2 AND remaining >= $1）或 Redis Lua 脚本保证扣减原子性，并在流式调用失败时按 request_id 做幂等回滚。"
+  },
+  {
+    "id": "doc_react_flow_dag",
+    "title": "工作流画布的 DAG 环路检测与局部订阅",
+    "category": "frontend",
+    "content": "基于 React Flow 构建多节点 AI 工作流编排器时，连线前必须运行深度优先搜索（DFS）或拓扑排序（Kahn 算法）拦截成环连线，避免执行期死循环。同时应利用 Zustand selector 做按节点 ID 的局部订阅，防止编辑单个节点表单触发整张画布重渲染。"
+  },
+  {
+    "id": "doc_ws_reconnect",
+    "title": "WebSocket / Socket.IO 断线重连与连接治理",
+    "category": "backend",
+    "content": "实时聊天室或 Agent 状态推送在使用 Socket.IO 时，需在 Nginx 层配置 Upgrade 与 Connection 头并设置合理的 proxy_read_timeout，同时限制单 IP 并发连接数（limit_conn）。客户端在浏览器切回前台时应校验连接状态并按最后消息序号补拉增量，避免白屏或消息空洞。"
+  },
+  {
+    "id": "doc_pg_index",
+    "title": "PostgreSQL 复合索引与账单去重幂等设计",
+    "category": "backend",
+    "content": "账单导入或订单同步接口容易因重复上传导致脏数据。工程上可基于交易时间、金额、商户名与渠道计算确定性 SHA-256 哈希作为幂等键，并在 PostgreSQL 上建立 (user_id, dedup_hash) 唯一索引配合 ON CONFLICT DO NOTHING 实现并发安全去重。"
+  },
+  {
+    "id": "doc_docker_nginx",
+    "title": "Cloudflare + Nginx + Docker 生产安全链路",
+    "category": "devops",
+    "content": "中小规模全栈 AI 应用推荐采用 Cloudflare Full (strict) + 宿主机 Nginx + 本机回环端口 Docker 容器（127.0.0.1:3000/3001）架构。应用容器不直接暴露公网端口，由 Nginx 统一负责 TLS 终止、按路由分级限流（limit_req_zone）以及 /healthz 健康探测。"
+  },
+  {
+    "id": "doc_sandbox_iframe",
+    "title": "受限 iframe 代码预览沙箱安全隔离",
+    "category": "security",
+    "content": "在 AI 编程工作台中实时预览用户或模型生成的 HTML/JS 代码时，必须使用独立子域名或 sandbox 属性（仅开放 allow-scripts，严禁同时开启 allow-scripts 与 allow-same-origin）配合 CSP 策略，防止恶意脚本窃取主站 Cookie 或发起越权请求。"
+  },
+  {
+    "id": "doc_prompt_injection",
+    "title": "Prompt 注入防御与工具调用白名单",
+    "category": "security",
+    "content": "防范间接 Prompt Injection 不能仅靠系统提示词口头约束，必须做架构级隔离：区分系统指令与外部检索数据、对工具调用参数做严格 Pydantic Schema 校验、限制工具权限为最小白名单，并对高危写操作强制接入 HITL 人工审批门禁。"
+  }
+]

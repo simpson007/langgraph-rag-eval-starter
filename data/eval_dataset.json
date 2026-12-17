@@ -1,0 +1,122 @@
+[
+  {
+    "id": "eval_01",
+    "query": "SSE 流式读取中文时出现乱码怎么解决？",
+    "expected_doc_ids": ["doc_sse_utf8"],
+    "expected_keywords": ["TextDecoder", "stream: true"]
+  },
+  {
+    "id": "eval_02",
+    "query": "连续快速发送消息导致旧流串入新回复怎么隔离？",
+    "expected_doc_ids": ["doc_sse_race"],
+    "expected_keywords": ["AbortController", "requestId"]
+  },
+  {
+    "id": "eval_03",
+    "query": "RAG 文档切分一般多大，为什么要留 overlap 重叠？",
+    "expected_doc_ids": ["doc_rag_chunking"],
+    "expected_keywords": ["300-600", "overlap"]
+  },
+  {
+    "id": "eval_04",
+    "query": "为什么纯向量检索查 ERR_CONNECTION_RESET 或 SQLSTATE 40001 效果不好，RRF 怎么融合？",
+    "expected_doc_ids": ["doc_rag_rrf"],
+    "expected_keywords": ["BM25", "RRF"]
+  },
+  {
+    "id": "eval_05",
+    "query": "RAG 粗排加精排两阶段架构里 Cross-Encoder 起什么作用？",
+    "expected_doc_ids": ["doc_rag_rerank"],
+    "expected_keywords": ["Cross-Encoder", "Top-20"]
+  },
+  {
+    "id": "eval_06",
+    "query": "Self-RAG 检索不相关时如何重写查询并避免死循环？",
+    "expected_doc_ids": ["doc_self_rag"],
+    "expected_keywords": ["rewrite_count", "Query Rewrite"]
+  },
+  {
+    "id": "eval_07",
+    "query": "LangGraph 的 Checkpointer 和 thread_id 有什么用？",
+    "expected_doc_ids": ["doc_langgraph_state"],
+    "expected_keywords": ["Checkpointer", "thread_id"]
+  },
+  {
+    "id": "eval_08",
+    "query": "高风险写库或退款工具调用在 LangGraph 里怎么做人工审批恢复？",
+    "expected_doc_ids": ["doc_langgraph_hitl"],
+    "expected_keywords": ["interrupt", "Command"]
+  },
+  {
+    "id": "eval_09",
+    "query": "离线评测 RAG 的 Recall@K、MRR 和忠实度分别衡量什么？",
+    "expected_doc_ids": ["doc_eval_metrics"],
+    "expected_keywords": ["Recall@K", "MRR", "Faithfulness"]
+  },
+  {
+    "id": "eval_10",
+    "query": "并发调用大模型怎么防止多租户算力配额超扣？",
+    "expected_doc_ids": ["doc_quota_atomic"],
+    "expected_keywords": ["原子", "Lua"]
+  },
+  {
+    "id": "eval_11",
+    "query": "React Flow 工作流画布怎么防止连线成环和整图重渲染？",
+    "expected_doc_ids": ["doc_react_flow_dag"],
+    "expected_keywords": ["DFS", "Zustand"]
+  },
+  {
+    "id": "eval_12",
+    "query": "Socket.IO 线上 Nginx 反向代理和切页防白屏要注意什么？",
+    "expected_doc_ids": ["doc_ws_reconnect"],
+    "expected_keywords": ["Upgrade", "limit_conn"]
+  },
+  {
+    "id": "eval_13",
+    "query": "PostgreSQL 导入账单如何保证并发去重和幂等？",
+    "expected_doc_ids": ["doc_pg_index"],
+    "expected_keywords": ["SHA-256", "ON CONFLICT"]
+  },
+  {
+    "id": "eval_14",
+    "query": "Cloudflare 加宿主机 Nginx 部署 Docker 应用有哪些安全要点？",
+    "expected_doc_ids": ["doc_docker_nginx"],
+    "expected_keywords": ["127.0.0.1", "limit_req_zone"]
+  },
+  {
+    "id": "eval_15",
+    "query": "AI 生成代码在 iframe 预览沙箱里怎么防止窃取 Cookie？",
+    "expected_doc_ids": ["doc_sandbox_iframe"],
+    "expected_keywords": ["sandbox", "allow-same-origin"]
+  },
+  {
+    "id": "eval_16",
+    "query": "怎么从架构层面防范间接 Prompt Injection 提示词注入？",
+    "expected_doc_ids": ["doc_prompt_injection"],
+    "expected_keywords": ["Pydantic", "白名单"]
+  },
+  {
+    "id": "eval_17",
+    "query": "RRF 排名融合公式里常数 k 一般取多少，为什么不需要归一化分数？",
+    "expected_doc_ids": ["doc_rag_rrf"],
+    "expected_keywords": ["k=60", "排名"]
+  },
+  {
+    "id": "eval_18",
+    "query": "PostgresSaver 和 MemorySaver 在 LangGraph 里分别适用于什么环境？",
+    "expected_doc_ids": ["doc_langgraph_state"],
+    "expected_keywords": ["MemorySaver", "PostgresSaver"]
+  },
+  {
+    "id": "eval_19",
+    "query": "为什么流式失败后扣减的配额需要按 request_id 做幂等回滚？",
+    "expected_doc_ids": ["doc_quota_atomic"],
+    "expected_keywords": ["request_id", "幂等"]
+  },
+  {
+    "id": "eval_20",
+    "query": "Kahn 算法和 selector 局部订阅在可视化编排器里解决什么问题？",
+    "expected_doc_ids": ["doc_react_flow_dag"],
+    "expected_keywords": ["Kahn", "selector"]
+  }
+]
