@@ -1,6 +1,6 @@
 # langgraph-rag-eval-starter
 
-[简体中文](./README.md) | **English**
+[简体中文](./README.md) | **English** | [Live Demo (API Docs)](https://agent.justvibe.cloud/)
 
 A production-oriented **Python + FastAPI + LangGraph** stateful AI agent and hybrid RAG evaluation starter. It ships with a **zero-API-key deterministic local mode** so you can run the full state machine, Human-in-the-Loop approval flow, SSE streaming API, and 20-case offline evaluation suite immediately — or flip `LLM_MODE=openai` in `.env` to connect any OpenAI-compatible provider (OpenAI, DeepSeek, Qwen, or vLLM).
 

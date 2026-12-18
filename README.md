@@ -1,6 +1,6 @@
 # langgraph-rag-eval-starter
 
-**简体中文** | [English](./README.en.md)
+**简体中文** | [English](./README.en.md) | [在线演示 (API Docs)](https://agent.justvibe.cloud/)
 
 > A production-oriented Python/FastAPI stateful Agent & RAG starter built with LangGraph (`StateGraph` + `MemorySaver` + native `interrupt()` / `Command(resume=...)` HITL), Hybrid BM25 + Vector RRF retrieval, Self-RAG rewrite guard, SSE streaming, and a 20-case offline evaluation harness.
 
