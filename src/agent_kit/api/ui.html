@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <meta name="theme-color" content="#101b28" />
+  <meta name="theme-color" content="#f6f7f9" />
   <title>AgentWorkbench · LangGraph RAG &amp; HITL</title>
   <link rel="stylesheet" href="/assets/ui.css" />
   <script defer src="/assets/ui.js"></script>
@@ -11,13 +11,13 @@
 <body>
   <header class="topbar">
     <a class="brand" href="/">
-      <span class="brand-icon">✳</span>
+      <span class="brand-icon">LG</span>
       <span>Agent<span class="accent">Workbench</span><small>LANGGRAPH · RAG · V0.2</small></span>
     </a>
     <nav aria-label="主导航">
-      <button class="nav active" data-view="lab">01 <span>对话与轨迹</span></button>
-      <button class="nav" data-view="kb">02 <span>知识库与检索</span></button>
-      <button class="nav" data-view="eval">03 <span>离线评测</span></button>
+      <button class="nav active" data-view="lab"><span>对话与轨迹</span></button>
+      <button class="nav" data-view="kb"><span>知识库与检索</span></button>
+      <button class="nav" data-view="eval"><span>离线评测</span></button>
     </nav>
     <div class="header-actions">
       <span id="health" class="status">● 连接中</span>
@@ -123,7 +123,7 @@
             <div><small>总耗时</small><b id="latency">—</b></div>
           </div>
           <p id="modelInfo" class="small muted">默认本地确定性模式（可在右上角切换 BYOK）</p>
-          <div class="section-title">STATE GRAPH <span>节点轨迹</span></div>
+          <div class="section-title">状态机流转 <span>节点轨迹</span></div>
           <div class="graph-flow" id="graphFlow">
             <span data-node="router">router</span><i>↓</i>
             <div class="branches">
@@ -141,7 +141,7 @@
             <span data-node="finalize">finalize</span>
           </div>
           <ol id="trace" class="timeline"><li class="muted">暂无运行记录</li></ol>
-          <div class="section-title">RETRIEVAL <span id="docCount">召回片段 · 0</span></div>
+          <div class="section-title">检索召回 <span id="docCount">召回片段 · 0</span></div>
           <div id="effectiveQuery" class="small muted"></div>
           <div id="sources" class="source-list"><p class="muted small">运行检索后此处展示召回得分与原文片段。</p></div>
         </div>
