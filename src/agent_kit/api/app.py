@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 import uuid
 from typing import AsyncIterator
 
 from fastapi import FastAPI
-from fastapi.responses import StreamingResponse
+from fastapi.responses import HTMLResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from agent_kit.config import settings
@@ -38,6 +39,12 @@ def create_app(workflow: AgentWorkflow | None = None) -> FastAPI:
         llm=create_llm_provider(settings),
     )
     app.state.workflow = active_workflow
+
+    ui_html_path = Path(__file__).with_name("ui.html")
+
+    @app.get("/", response_class=HTMLResponse, include_in_schema=False)
+    def workbench() -> HTMLResponse:
+        return HTMLResponse(ui_html_path.read_text(encoding="utf-8"))
 
     @app.get("/healthz")
     def healthz() -> dict[str, str]:
