@@ -1,89 +1,117 @@
-# langgraph-rag-eval-starter
+# Agent Workbench · LangGraph + RAG + Eval
 
-**简体中文** | [English](./README.en.md) | [在线演示 (API Docs)](https://agent.justvibe.cloud/)
+[English](./README.en.md) · [架构与面试设计笔记](./docs/design.md) · [实测评测报告](./eval/report.md)
 
-> A production-oriented Python/FastAPI stateful Agent & RAG starter built with LangGraph (`StateGraph` + `MemorySaver` + native `interrupt()` / `Command(resume=...)` HITL), Hybrid BM25 + Vector RRF retrieval, Self-RAG rewrite guard, SSE streaming, and a 20-case offline evaluation harness.
+> 一个可观测、可复现的 AI 应用全栈工程项目。将 RAG 检索、Agent 状态编排、真实模型流式传输、人工审批和离线评测放在同一演练台中。
 
-基于 **Python + FastAPI + LangGraph** 的有状态 AI Agent 与混合检索离线评测脚手架。默认提供**零 API Key 确定性本地模式**（一键跑通状态机、HITL 审批流、SSE 接口与 20 题离线评测），也可通过 `.env` 切换为任意 OpenAI 兼容大模型（OpenAI / DeepSeek / 通义 / vLLM）。
+**Python / FastAPI · LangGraph · SQLite · BM25 / TF-IDF / RRF · SSE**
 
----
+![Agent Lab：流式回答、状态图和检索证据](./docs/screenshots/agent-lab.png)
 
-## 状态机架构
+## 四个工程闭环
 
-```mermaid
-flowchart TD
-  Start([START]) --> Router["router<br/>意图与风险路由"]
-  Router -->|direct| Direct["direct_reply"] --> End([END])
-  Router -->|high_risk| HITL["high_risk_approval<br/>LangGraph interrupt() 挂起<br/>等待 Command(resume=...)"] --> End
-  Router -->|rag| Retrieve["retrieve<br/>BM25 + Vector RRF"]
-  Retrieve --> Grade["grade_docs<br/>Self-RAG 相关性自检"]
-  Grade -->|relevant / 达上限| Generate["generate<br/>带 [doc_id] 引用生成"] --> End
-  Grade -->|low score & rewrite < 2| Rewrite["rewrite_query<br/>查询改写"] --> Retrieve
-```
+| 模块 | 可以现场演示的能力 |
+|---|---|
+| **Agent Lab** | 页面 BYOK（OpenAI / DeepSeek / 通义）或服务端 OpenAI 兼容模型；读取上游 SSE 增量，实时显示 token、节点轨迹、引用与请求 TTFT；支持中止 |
+| **Knowledge** | 上传 Markdown / TXT / PDF 文字层，分段切片、重复内容去重、来源与页码预览；三路检索可查看候选排名与分数 |
+| **Stateful Agent** | SQLite Checkpointer 持久化 thread_id、最近 40 条已完成消息；多轮上下文、会话切换、重启恢复与原生 interrupt / resume；审批仅模拟 |
+| **Evaluation** | 20 题基线、4 道多文档挑战题、30 条路由用例；Recall@K、MRR、Hit@K、关键词与引用检查、逐题失败分析、JSON 导出 |
 
----
-
-## 核心工程特性
-
-- **原生 LangGraph HITL 审批流**：检测到退款、删数据等高风险操作时，调用 `langgraph.types.interrupt()` 挂起当前图状态并由 `MemorySaver` 按 `thread_id` 持久化；人工审批后通过 `POST /api/chat/resume` 传入 `Command(resume=...)` 从断点恢复执行。
-- **Self-RAG 检索自检与防死循环**：首轮召回得分低于阈值时自动改写查询重查，硬性限制 `max_rewrites=2`，超限后诚实拒答。
-- **三路可切换混合检索**：内置中英混合分词 `BM25`、轻量字符 n-gram `TF-IDF` 向量余弦检索以及 `Reciprocal Rank Fusion (RRF, k=60)` 融合，兼顾精确错误码与语义召回。
-- **FastAPI 标准 SSE 输出**：`POST /api/chat/stream` 先下发 `event: meta`（路由、执行轨迹与引用 ID），再按 OpenAI 兼容 delta SSE 协议流式输出。
-- **20 题离线评测闭环（`eval/run_eval.py`）**：自动对比 `vector`、`bm25`、`hybrid` 三种策略的 `Recall@3`、`MRR@3`、关键事实命中率与 `Groundedness`，生成 [eval/report.md](./eval/report.md)。
-
----
-
-## 离线评测实测结果（20 题基准集）
-
-| 检索策略 | Recall@3 | MRR@3 | 关键事实命中率 | 引用忠实度 (Groundedness) |
-| :--- | :---: | :---: | :---: | :---: |
-| `vector` | 100.0% | 1.000 | 100.0% | 100.0% |
-| `bm25` | 100.0% | 1.000 | 100.0% | 100.0% |
-| `hybrid` (RRF, `k=60`) | 100.0% | 1.000 | 100.0% | 100.0% |
-
-> 注：以上数据为当前 16 篇精选语料上的基线实测结果；替换 `data/corpus.json` 与 `data/eval_dataset.json` 为更大规模业务文档后，执行 `.venv/bin/python eval/run_eval.py` 即可重新生成对比报告。
-
-完整逐题召回明细见 [eval/report.md](./eval/report.md)。
-
----
-
-## 本地运行与测试
+## 运行
 
 ```bash
-# 1. 创建虚拟环境并安装依赖（推荐 uv，也可用 python -m venv + pip）
 uv venv .venv
 uv pip install --python .venv/bin/python -e ".[dev]"
-
-# 2. 运行全部单元测试（检索、Self-RAG 防循环、HITL 审批恢复、FastAPI SSE）
-.venv/bin/pytest -v
-
-# 3. 运行 20 题离线评测并更新 eval/report.md
+.venv/bin/pytest -q
 .venv/bin/python eval/run_eval.py
-
-# 4. 启动 FastAPI 服务（默认零 Key Mock 模式）
-.venv/bin/uvicorn agent_kit.api.app:app --reload --port 8000
+.venv/bin/uvicorn agent_kit.api.app:app --host 127.0.0.1 --port 8000
 ```
 
-### API 调用示例（体验 HITL 挂起与恢复）
+打开 **http://127.0.0.1:8000/**（[API 文档](http://127.0.0.1:8000/docs)）。不配置 Key 即可运行确定性 Mock，不会调用付费模型。需要真实生成时在页面“模型设置 → BYOK”填入自己的服务商 Key 和模型，或复制 `.env.example` 为 `.env` 配置服务端模型。
+
+## 架构
+
+```mermaid
+flowchart LR
+  UI[Web Workbench] <-->|POST / SSE| API[FastAPI]
+  API -->|workspace + thread_id| Graph[LangGraph]
+  API --> KB[(SQLite 文档 / 切片)]
+  Graph --> Router{router}
+  Router -->|direct| Direct[direct_reply]
+  Router -->|rag| Retrieve[retrieve: BM25 / TF-IDF / RRF]
+  KB --> Retrieve
+  Retrieve --> Grade{grade_docs}
+  Grade -->|弱相关且未达上限| Rewrite[rewrite_query]
+  Rewrite --> Retrieve
+  Grade -->|相关 / 达上限| Generate[generate: evidence or no evidence]
+  Router -->|high_risk| HITL[interrupt → Command resume]
+  Direct --> Final[finalize]
+  Generate --> Final
+  HITL --> Final
+  Graph <--> CP[(SQLite Checkpointer)]
+  Generate --> LLM[Mock / OpenAI-compatible SSE]
+  API --> Eval[共享 CLI / API 离线评测]
+```
+
+- RRF 按排名融合 `Σ 1/(60+rank)`，不是相关性概率。自检采用候选 TF-IDF 余弦启发式阈值，查询改写至多 2 次，证据不足则提示补充信息。
+- 模型流从 `httpx.Client.stream` 进入 LangGraph custom stream，再经 FastAPI SSE 到浏览器；不是完整回答生成后模拟分片。Mock 模式明确标注为确定性内容预览。
+- 工作区由随机 HttpOnly Cookie 标识；服务端命名空间隔离 thread 与用户上传。会话内互斥执行，审批 ID 防止过期决策。Cookie 是演示级隔离，不是完整账号认证系统。
+
+## 演示路径（约 3 分钟）
+
+1. 问 **RRF 混合检索为什么有效？**，观察各节点、引用片段、三路分数、TTFT。
+2. 追问 **那公式是什么？**，查看上下文扩展与历史；切换会话后继续。
+3. 问 **请执行退款 500 元**，刷新页面，完成模拟审批；确认挂起状态恢复。
+4. 在 Knowledge 上传测试文档，用唯一关键词检索，展开 chunk 和三路候选排名。
+5. 在 Evaluation 运行评测，切换到挑战集并筛选失败行，说明当前检索边界和优化方向。
+
+## 评测结果
+
+基准报告由 `.venv/bin/python eval/run_eval.py` 与前端调用的同一实现生成，固定内置 16 篇语料。20 题基准比较适合回归测试，包含明显词法线索；不能用它证明某个检索算法全面优于其他算法。
+
+| 指标 | 20 题基线（Top-3） | 额外独立挑战 |
+|---|---|---|
+| Recall / MRR | 见 [实时生成报告](./eval/report.md) | 多相关文档、组合问题与改写表达 |
+| 路由准确率 | 30 条（含独立路由探针） | 保留关键词启发式误判案例 |
+| 生成 | Mock 关键词覆盖 / 引用命中与有效率 | 不等同于语义忠实度；没有声称真实 LLM 生成质量 |
+
+![原生人工审批挂起](./docs/screenshots/hitl.png)
+
+![知识库检索对照](./docs/screenshots/knowledge.png)
+
+![评测看板](./docs/screenshots/evaluation.png)
+
+## API
+
+所有请求需复用同一工作区 Cookie；例如 `curl -c /tmp/agent.cookies -b /tmp/agent.cookies`。更多参数见 `/docs`。
+
+| Endpoint | 说明 |
+|---|---|
+| `GET /api/bootstrap`, `GET/POST /api/threads`, `GET /api/threads/{id}` | 工作区、模型能力与会话 |
+| `POST /api/chat` | 同步完整状态 |
+| `POST /api/chat/stream` | `meta`、`node`、默认 delta、`interrupt`、`result`、`error`、`[DONE]` |
+| `POST /api/chat/resume` | `thread_id`, `approval_id`, `approved`, `reviewer`, `note` |
+| `GET /api/knowledge`, `POST /api/knowledge/upload` | 文档清单、multipart 文件入库 |
+| `GET /api/knowledge/{id}/chunks`, `DELETE /api/knowledge/{id}` | 切片预览、删除工作区上传 |
+| `POST /api/retrieval/compare` | `query`、`top_k`，返回各策略分数与排名 |
+| `POST /api/eval/run` | `top_k`，固定基准集，JSON 指标明细 |
+| `GET /healthz` | 健康状态 |
 
 ```bash
-# 1) 发起高风险操作 -> 触发 LangGraph interrupt 挂起
-curl -X POST http://127.0.0.1:8000/api/chat \
-  -H "Content-Type: application/json" \
-  -d '{"query":"请执行退款操作，订单号 ORD-2026-01","thread_id":"demo-1"}'
-
-# 2) 人工审批恢复执行
-curl -X POST http://127.0.0.1:8000/api/chat/resume \
-  -H "Content-Type: application/json" \
-  -d '{"thread_id":"demo-1","approved":true,"reviewer":"alice","note":"已核验工单"}'
-
-# 3) SSE 流式问答
-curl -N -X POST http://127.0.0.1:8000/api/chat/stream \
-  -H "Content-Type: application/json" \
-  -d '{"query":"RRF 混合检索为什么能提升召回？"}'
+curl -N -c /tmp/agent.cookies -b /tmp/agent.cookies \
+  -H 'Content-Type: application/json' \
+  -d '{"query":"RRF 混合检索为什么有效？","thread_id":"demo"}' \
+  http://127.0.0.1:8000/api/chat/stream
 ```
 
----
+## 当前边界与下一步
+
+- 当前检索器为字符 bigram TF-IDF 稀疏向量，本地免模型；不是 dense embedding / 向量数据库。下一阶段可接入 embedding + pgvector/Qdrant、reranker，再用挑战集验证收益。
+- SQLite 与进程内互斥适用于**单进程演示**；公网多用户上线需认证、额度、限流、上传解析隔离、清理策略和共享持久化/锁。现有线上部署尚未随本地版本更新。
+- BYOK 仅允许固定服务商 HTTPS 端点，凭证不保存到 checkpoint；刷新后页面 Key 清空。用户输入及命中文档会传给选定服务商，避免上传敏感数据。服务端任意兼容网关只通过可信 `.env` 配置，不开放任意 URL。
+- PDF 只解析可提取文字（无 OCR），每文件 5MB、100 页、20 万字符；每个工作区最多 20 份上传、50 万字符。上传文本和会话存放于 `.runtime/`，不要把目录提交或作为公共样本分发。
+- 风险路由是可解释规则而非权限控制；审批没有外部写操作。真正工具执行要加鉴权、参数验证、幂等与审计。
+- 独立评测不调用真实模型；实际模型效果、成本和延迟需要配置用户 Key 后测量。
 
 ## License
 

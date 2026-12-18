@@ -21,7 +21,7 @@
     "id": "doc_rag_rrf",
     "title": "混合检索与 Reciprocal Rank Fusion (RRF)",
     "category": "rag",
-    "content": "纯向量检索对精确专有名词、错误码（如 ERR_CONNECTION_RESET 或 SQLSTATE 40001）和型号编号召回偏弱，而 BM25 词法检索擅长精确匹配但缺乏同义语义泛化。Reciprocal Rank Fusion (RRF) 通过 score = sum(1 / (k + rank))（常取 k=60）融合两路排名，无需对齐不同检索器的原始分数尺度，显著提升 Recall@K 与 MRR。"
+    "content": "纯向量检索对精确专有名词、错误码（如 ERR_CONNECTION_RESET 或 SQLSTATE 40001）和型号编号召回偏弱，而 BM25 词法检索擅长精确匹配但缺乏同义语义泛化。Reciprocal Rank Fusion (RRF) 通过 score = sum(1 / (k + rank))（常取 k=60）融合两路排名，无需对齐不同检索器的原始分数尺度，实际是否提升 Recall@K 与 MRR 需要对照评测验证。"
   },
   {
     "id": "doc_rag_rerank",
@@ -51,7 +51,7 @@
     "id": "doc_eval_metrics",
     "title": "RAG 离线评测核心指标：Recall@K、MRR 与忠实度",
     "category": "eval",
-    "content": "评估 RAG 系统不能只靠肉眼抽查，应拆分为检索层与生成层指标：检索层看 Recall@K（标准文档是否命中前 K 条）与 MRR（首位相关文档排名的倒数均值）；生成层看 Faithfulness/Groundedness（答案陈述是否严格有检索上下文支撑，不凭空编造）与 Answer Relevance。"
+    "content": "评估 RAG 系统不能只靠肉眼抽查，应拆分为检索层与生成层指标：检索层看 Recall@K（Top-K 命中的相关文档数除以标注相关文档总数）与 MRR（首位相关文档排名的倒数均值）；生成层看 Faithfulness/Groundedness（答案陈述是否严格有检索上下文支撑，不凭空编造）与 Answer Relevance。"
   },
   {
     "id": "doc_quota_atomic",

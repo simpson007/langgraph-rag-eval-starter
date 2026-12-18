@@ -11,6 +11,10 @@ class DocumentChunk:
     category: str
     content: str
     chunk_index: int
+    source: str = ""
+    page: int | None = None
+    start: int = 0
+    end: int = 0
 
 
 def chunk_document(
@@ -20,46 +24,48 @@ def chunk_document(
     content: str,
     chunk_size: int = 240,
     overlap: int = 40,
+    *,
+    source: str = "",
+    page: int | None = None,
+    index_offset: int = 0,
+    respect_boundaries: bool = False,
 ) -> list[DocumentChunk]:
-    """
-    按字符滑动窗口切分文档并保留重叠区与溯源元数据。
-    短文档直接保留为单块，避免无意义割裂语义。
-    """
-    text = content.strip()
-    if not text:
-        return []
-
-    if len(text) <= chunk_size:
-        return [
-            DocumentChunk(
-                chunk_id=f"{doc_id}#0",
-                doc_id=doc_id,
-                title=title,
-                category=category,
-                content=text,
-                chunk_index=0,
-            )
-        ]
-
-    step = max(1, chunk_size - overlap)
-    chunks: list[DocumentChunk] = []
-    idx = 0
-    for start in range(0, len(text), step):
-        part = text[start : start + chunk_size].strip()
-        if not part:
-            continue
-        chunks.append(
-            DocumentChunk(
-                chunk_id=f"{doc_id}#{idx}",
-                doc_id=doc_id,
-                title=title,
-                category=category,
-                content=part,
-                chunk_index=idx,
-            )
+    if chunk_size < 1 or not 0 <= overlap < chunk_size:
+        raise ValueError(
+            "chunk size must be positive and overlap smaller than chunk size"
         )
-        idx += 1
-        if start + chunk_size >= len(text):
+    text = content.strip()
+    chunks = []
+    start = 0
+    while start < len(text):
+        end = min(start + chunk_size, len(text))
+        if respect_boundaries and end < len(text):
+            low = start + max(overlap + 1, chunk_size // 2)
+            boundaries = [
+                text.rfind(sep, low, end) + len(sep)
+                for sep in ("\n\n", "\n", "。", "；", ". ")
+                if text.rfind(sep, low, end) >= low
+            ]
+            if boundaries:
+                end = max(boundaries)
+        idx = index_offset + len(chunks)
+        part = text[start:end].strip()
+        if part:
+            chunks.append(
+                DocumentChunk(
+                    f"{doc_id}#{idx}",
+                    doc_id,
+                    title,
+                    category,
+                    part,
+                    idx,
+                    source,
+                    page,
+                    start,
+                    end,
+                )
+            )
+        if end >= len(text):
             break
-
+        start = max(start + 1, end - overlap)
     return chunks

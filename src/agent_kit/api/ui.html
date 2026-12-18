@@ -1,675 +1,300 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LangGraph RAG &amp; HITL Workbench</title>
-  <style>
-    :root {
-      --bg: #0b0d12;
-      --panel: #131720;
-      --panel-2: #191f2c;
-      --border: rgba(255, 255, 255, 0.09);
-      --border-strong: rgba(255, 255, 255, 0.18);
-      --text: #e6ebf5;
-      --muted: #8b95a8;
-      --accent: #38bdf8;
-      --green: #34d399;
-      --amber: #fbbf24;
-      --red: #f87171;
-      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: var(--sans);
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      line-height: 1.6;
-    }
-
-    header {
-      height: 58px;
-      padding: 0 24px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      background: rgba(19, 23, 32, 0.9);
-      backdrop-filter: blur(8px);
-      position: sticky;
-      top: 0;
-      z-index: 20;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 600;
-      font-size: 15px;
-    }
-
-    .dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: var(--green);
-      box-shadow: 0 0 10px rgba(52, 211, 153, 0.6);
-    }
-
-    .badge {
-      font-family: var(--mono);
-      font-size: 11px;
-      color: var(--accent);
-      background: rgba(56, 189, 248, 0.12);
-      border: 1px solid rgba(56, 189, 248, 0.28);
-      padding: 2px 8px;
-      border-radius: 999px;
-    }
-
-    .header-links {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .header-links a {
-      font-family: var(--mono);
-      font-size: 12px;
-      color: var(--text);
-      text-decoration: none;
-      padding: 5px 11px;
-      border-radius: 6px;
-      border: 1px solid var(--border-strong);
-      transition: all 0.18s ease;
-    }
-
-    .header-links a:hover {
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-
-    .layout {
-      flex: 1;
-      max-width: 1260px;
-      width: 100%;
-      margin: 0 auto;
-      padding: 20px 24px 28px;
-      display: grid;
-      grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.85fr);
-      gap: 20px;
-    }
-
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-
-    .card-head {
-      padding: 12px 16px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--muted);
-      letter-spacing: 0.3px;
-    }
-
-    .presets {
-      padding: 12px 16px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      background: rgba(255, 255, 255, 0.015);
-    }
-
-    .preset-btn {
-      font-size: 12px;
-      color: var(--text);
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      padding: 5px 10px;
-      border-radius: 6px;
-      cursor: pointer;
-      transition: all 0.16s ease;
-    }
-
-    .preset-btn:hover {
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-
-    .preset-btn.risk:hover {
-      border-color: var(--amber);
-      color: var(--amber);
-    }
-
-    .messages {
-      flex: 1;
-      min-height: 400px;
-      max-height: 540px;
-      overflow-y: auto;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .msg {
-      padding: 12px 14px;
-      border-radius: 8px;
-      font-size: 14px;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-
-    .msg.user {
-      align-self: flex-end;
-      max-width: 82%;
-      background: rgba(56, 189, 248, 0.14);
-      border: 1px solid rgba(56, 189, 248, 0.3);
-    }
-
-    .msg.assistant {
-      align-self: flex-start;
-      max-width: 92%;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-    }
-
-    .msg.system {
-      align-self: center;
-      font-size: 12.5px;
-      color: var(--muted);
-      background: transparent;
-      padding: 4px 8px;
-    }
-
-    .hitl-card {
-      background: rgba(251, 191, 36, 0.08);
-      border: 1px solid rgba(251, 191, 36, 0.45);
-      border-radius: 8px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .hitl-title {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--amber);
-      font-family: var(--mono);
-    }
-
-    .hitl-desc {
-      font-size: 13.5px;
-      color: var(--text);
-    }
-
-    .hitl-actions {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .btn-approve, .btn-reject {
-      font-size: 13px;
-      font-weight: 600;
-      padding: 7px 14px;
-      border-radius: 6px;
-      border: none;
-      cursor: pointer;
-    }
-
-    .btn-approve {
-      background: var(--green);
-      color: #072017;
-    }
-
-    .btn-reject {
-      background: rgba(248, 113, 113, 0.16);
-      color: var(--red);
-      border: 1px solid rgba(248, 113, 113, 0.45);
-    }
-
-    .btn-approve:disabled, .btn-reject:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-
-    .composer {
-      padding: 12px 16px;
-      border-top: 1px solid var(--border);
-      display: flex;
-      gap: 10px;
-    }
-
-    .composer input {
-      flex: 1;
-      background: var(--panel-2);
-      border: 1px solid var(--border-strong);
-      border-radius: 6px;
-      padding: 10px 12px;
-      color: var(--text);
-      font-size: 14px;
-      outline: none;
-    }
-
-    .composer input:focus {
-      border-color: var(--accent);
-    }
-
-    .composer button {
-      background: var(--accent);
-      color: #061826;
-      border: none;
-      border-radius: 6px;
-      padding: 0 18px;
-      font-weight: 600;
-      font-size: 14px;
-      cursor: pointer;
-    }
-
-    .composer button:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-
-    /* 右侧状态机与溯源 */
-    .side-col {
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    .graph-box {
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .node-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
-
-    .g-node {
-      font-family: var(--mono);
-      font-size: 11.5px;
-      padding: 5px 10px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      color: var(--muted);
-      background: var(--panel-2);
-      transition: all 0.2s ease;
-    }
-
-    .g-node.active {
-      color: #061826;
-      background: var(--accent);
-      border-color: var(--accent);
-      font-weight: 600;
-    }
-
-    .g-node.warn {
-      color: #241702;
-      background: var(--amber);
-      border-color: var(--amber);
-      font-weight: 600;
-    }
-
-    .g-node.ok {
-      color: #052016;
-      background: var(--green);
-      border-color: var(--green);
-      font-weight: 600;
-    }
-
-    .trace-list, .cite-list {
-      padding: 12px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      font-size: 12.5px;
-    }
-
-    .trace-pill {
-      font-family: var(--mono);
-      font-size: 12px;
-      padding: 6px 10px;
-      border-radius: 6px;
-      background: var(--panel-2);
-      border-left: 3px solid var(--accent);
-      color: var(--text);
-    }
-
-    .cite-item {
-      padding: 10px 12px;
-      border-radius: 6px;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-    }
-
-    .cite-head {
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--green);
-      margin-bottom: 4px;
-    }
-
-    .cite-id {
-      font-family: var(--mono);
-      color: var(--muted);
-      font-weight: 400;
-    }
-
-    .empty-hint {
-      color: var(--muted);
-      font-size: 12.5px;
-    }
-
-    @media (max-width: 900px) {
-      .layout { grid-template-columns: 1fr; }
-    }
-  </style>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#101b28" />
+  <title>AgentWorkbench · LangGraph RAG &amp; HITL</title>
+  <link rel="stylesheet" href="/assets/ui.css" />
+  <script defer src="/assets/ui.js"></script>
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <span class="dot"></span>
-      <span>langgraph-rag-eval-starter</span>
-      <span class="badge" id="modeBadge">checking...</span>
-    </div>
-    <div class="header-links">
-      <a href="/docs" target="_blank" rel="noreferrer">Swagger Docs ↗</a>
-      <a href="https://github.com/simpson007/langgraph-rag-eval-starter" target="_blank" rel="noreferrer">GitHub ↗</a>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <span class="brand-icon">✳</span>
+      <span>Agent<span class="accent">Workbench</span><small>LANGGRAPH · RAG · V0.2</small></span>
+    </a>
+    <nav aria-label="主导航">
+      <button class="nav active" data-view="lab">01 <span>对话与轨迹</span></button>
+      <button class="nav" data-view="kb">02 <span>知识库与检索</span></button>
+      <button class="nav" data-view="eval">03 <span>离线评测</span></button>
+    </nav>
+    <div class="header-actions">
+      <span id="health" class="status">● 连接中</span>
+      <a href="/docs" target="_blank" rel="noreferrer" class="button outline">API Docs ↗</a>
+      <button id="modelBtn" class="button outline">⚙ <span id="modelLabel">模型设置</span></button>
     </div>
   </header>
 
-  <main class="layout">
-    <!-- 左栏：流式对话与 HITL 审批 -->
-    <section class="card">
-      <div class="card-head">
-        <span>AGENT STREAMING &amp; HITL CONSOLE</span>
-        <span id="threadLabel" style="font-family: var(--mono); font-size: 11px;">thread: -</span>
-      </div>
+  <main>
+    <section id="lab" class="view active lab-layout">
+      <aside class="sidebar panel">
+        <div class="panel-head">
+          <div>
+            <span class="eyebrow">WORKSPACE</span>
+            <h2>会话列表</h2>
+          </div>
+          <button id="newThread" class="button primary" title="新建会话">＋</button>
+        </div>
+        <div id="threads" class="thread-list"></div>
+        <p class="side-note">
+          <span class="dot"></span> SQLite Checkpointer<br />
+          按浏览器 Cookie 隔离，刷新后可恢复历史与挂起状态
+        </p>
+      </aside>
 
-      <div class="presets">
-        <button class="preset-btn" data-q="SSE 流式传输如何避免 UTF-8 中文分片乱码？">1. Hybrid RAG 检索问答</button>
-        <button class="preset-btn" data-q="量子纠缠在火星种土豆的应用是什么？">2. 触发 Self-RAG 查询重写</button>
-        <button class="preset-btn risk" data-q="请帮我执行订单 20260401 的全额退款操作">3. 触发 HITL 人工审批中断</button>
-        <button class="preset-btn" data-q="你好，你是谁？">4. 直连短回复</button>
-      </div>
+      <section class="panel chat-panel">
+        <div class="panel-head chat-head">
+          <div>
+            <span class="eyebrow">CONVERSATION</span>
+            <h2 id="threadTitle">新会话</h2>
+            <div class="muted mono" id="threadId">thread —</div>
+          </div>
+          <span class="pill" id="routeLabel">待运行</span>
+        </div>
 
-      <div class="messages" id="messages">
-        <div class="msg system">点击上方任意快捷用例，或输入问题，实时观察 LangGraph 状态机流转、Hybrid RRF 检索与 HITL 人工审批。</div>
-      </div>
+        <div id="messages" class="messages" aria-live="polite">
+          <div class="welcome">
+            <div class="welcome-kicker"><span class="dot"></span> LANGGRAPH + HYBRID RAG + HITL</div>
+            <h1>LangGraph 状态机与混合检索工作台</h1>
+            <p>支持 BM25 + TF-IDF RRF 混合召回、Self-RAG 查询重写、原生 interrupt() 人工审批与 SSE 流式轨迹观测。</p>
+            <div class="suggestions">
+              <button data-prompt="RRF 混合检索为什么有效？">
+                <b>混合检索问答</b>
+                <small>BM25 + TF-IDF + RRF →</small>
+              </button>
+              <button data-prompt="LangGraph 的 Checkpointer 和 thread_id 有什么用？">
+                <b>状态持久化</b>
+                <small>SQLite Checkpointer →</small>
+              </button>
+              <button data-prompt="请执行退款 500 元">
+                <b>高风险人工审批</b>
+                <small>interrupt() → Command.resume</small>
+              </button>
+              <button data-prompt="Kubernetes Pod 驱逐与节点污点配置策略">
+                <b>库外查询重写</b>
+                <small>Self-RAG Rewrite / 拒答兜底 →</small>
+              </button>
+            </div>
+          </div>
+        </div>
 
-      <form class="composer" id="chatForm">
-        <input id="queryInput" type="text" placeholder="输入技术问题或高风险操作（如“退款 / 删除”）..." autocomplete="off" />
-        <button type="submit" id="sendBtn">发送</button>
-      </form>
+        <div id="approval" class="approval hidden"></div>
+
+        <div class="composer">
+          <div class="compose-options">
+            <label>检索
+              <select id="retrievalMode">
+                <option value="hybrid">Hybrid RRF</option>
+                <option value="bm25">BM25</option>
+                <option value="vector">TF-IDF</option>
+              </select>
+            </label>
+            <label>Top-K
+              <select id="chatK">
+                <option>1</option>
+                <option selected>3</option>
+                <option>5</option>
+                <option>10</option>
+              </select>
+            </label>
+            <span id="runStatus" class="muted">等待输入</span>
+          </div>
+          <form id="chatForm">
+            <textarea id="query" maxlength="2000" rows="2" placeholder="输入技术问题，或输入含“退款 / 删除”的指令测试人工审批挂起…" aria-label="输入问题" required></textarea>
+            <button id="send" class="button primary" type="submit">发送 ↑</button>
+            <button id="stop" class="button outline hidden" type="button">停止 ■</button>
+          </form>
+          <div class="footnote">Enter 发送 · Shift+Enter 换行 · 审批操作仅作状态机演示，不触发外部变更</div>
+        </div>
+      </section>
+
+      <aside class="panel inspector">
+        <div class="panel-head">
+          <div>
+            <span class="eyebrow">OBSERVABILITY</span>
+            <h2>执行观测</h2>
+          </div>
+          <span class="pill" id="runBadge">IDLE</span>
+        </div>
+        <div class="inspector-scroll">
+          <div class="metrics">
+            <div><small>首字延迟 TTFT</small><b id="ttft">—</b></div>
+            <div><small>总耗时</small><b id="latency">—</b></div>
+          </div>
+          <p id="modelInfo" class="small muted">默认本地确定性模式（可在右上角切换 BYOK）</p>
+          <div class="section-title">STATE GRAPH <span>节点轨迹</span></div>
+          <div class="graph-flow" id="graphFlow">
+            <span data-node="router">router</span><i>↓</i>
+            <div class="branches">
+              <span data-node="direct_reply">direct</span>
+              <span data-node="retrieve">retrieve</span>
+              <span data-node="high_risk_approval">HITL</span>
+            </div>
+            <i>↓</i>
+            <span data-node="grade_docs">grade_docs</span>
+            <div class="branches">
+              <span data-node="rewrite_query">↺ rewrite</span>
+              <span data-node="generate">generate</span>
+            </div>
+            <i>↓</i>
+            <span data-node="finalize">finalize</span>
+          </div>
+          <ol id="trace" class="timeline"><li class="muted">暂无运行记录</li></ol>
+          <div class="section-title">RETRIEVAL <span id="docCount">召回片段 · 0</span></div>
+          <div id="effectiveQuery" class="small muted"></div>
+          <div id="sources" class="source-list"><p class="muted small">运行检索后此处展示召回得分与原文片段。</p></div>
+        </div>
+      </aside>
     </section>
 
-    <!-- 右栏：状态机节点图、执行轨迹与引用溯源 -->
-    <aside class="side-col">
-      <section class="card">
-        <div class="card-head">
-          <span>LANGGRAPH STATE MACHINE</span>
-          <span id="routeBadge" style="font-family: var(--mono); font-size: 11px;">route: -</span>
+    <section id="kb" class="view page-layout">
+      <div class="page-heading">
+        <div>
+          <span class="eyebrow">02 / KNOWLEDGE BASE</span>
+          <h1>知识库与检索对照</h1>
+          <p>支持上传文档在线切片、查看原文偏移，并横向对比 BM25、TF-IDF 与 RRF 融合排序结果。</p>
         </div>
-        <div class="graph-box">
-          <div class="node-row">
-            <span class="g-node" data-node="router">router</span>
-            <span style="color:var(--muted)">→</span>
-            <span class="g-node" data-node="direct_reply">direct_reply</span>
-            <span class="g-node" data-node="high_risk_approval">high_risk_approval (HITL)</span>
+        <label class="button primary upload-button">＋ 上传文档<input id="fileUpload" type="file" accept=".pdf,.md,.txt" hidden /></label>
+      </div>
+      <div class="info-banner">
+        <b>检索实现</b> BM25 词法匹配 · 字符 bigram TF-IDF 余弦相似度 · RRF (k=60) 融合
+        <span>单文件上限 5MB · PDF 需包含文本层</span>
+      </div>
+      <div class="kb-grid">
+        <div class="panel">
+          <div class="panel-head">
+            <h2>文档索引 <span id="kbCount" class="pill">—</span></h2>
+            <button id="refreshKb" class="button outline">刷新</button>
           </div>
-          <div class="node-row">
-            <span class="g-node" data-node="retrieve">retrieve (BM25+Vec RRF)</span>
-            <span style="color:var(--muted)">→</span>
-            <span class="g-node" data-node="grade">grade_docs</span>
-            <span style="color:var(--muted)">↺</span>
-            <span class="g-node" data-node="rewrite">rewrite_query</span>
-            <span style="color:var(--muted)">→</span>
-            <span class="g-node" data-node="generate">generate</span>
+          <div id="kbStatus" class="muted small padded" aria-live="polite"></div>
+          <div id="documents" class="doc-list"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <h2>切片预览</h2>
+            <span id="chunkCount" class="pill">—</span>
           </div>
+          <div id="chunks" class="chunk-list"><p class="muted padded">选择左侧文档查看切分结果、页码与字符偏移。</p></div>
         </div>
-      </section>
+      </div>
+      <div class="panel compare-panel">
+        <div class="panel-head">
+          <div>
+            <span class="eyebrow">RETRIEVAL BENCH</span>
+            <h2>三路检索对照</h2>
+          </div>
+          <span id="compareMeta" class="muted small"></span>
+        </div>
+        <form id="compareForm" class="compare-form">
+          <input id="compareQuery" value="RRF 混合检索为什么有效？" maxlength="2000" required aria-label="检索关键词" />
+          <select id="compareK" aria-label="召回数量">
+            <option>1</option>
+            <option selected>3</option>
+            <option>5</option>
+            <option>10</option>
+          </select>
+          <button class="button primary" type="submit">运行对照</button>
+        </form>
+        <div class="small muted padded">各通道原始分数量纲不同，RRF 按排名融合：Σ 1 / (60 + rank)，未命中通道不计分。</div>
+        <div id="comparison" class="comparison"></div>
+      </div>
+    </section>
 
-      <section class="card">
-        <div class="card-head"><span>EXECUTION TRACE</span></div>
-        <div class="trace-list" id="traceList">
-          <div class="empty-hint">发送一次请求后，此处将按顺序展示状态机执行的每一步节点与检索得分。</div>
+    <section id="eval" class="view page-layout">
+      <div class="page-heading">
+        <div>
+          <span class="eyebrow">03 / OFFLINE EVALUATION</span>
+          <h1>离线评测看板</h1>
+          <p>基于固定 20 题基线与 4 题多文档挑战集，对比 3 种检索策略与路由判定准确率（本地确定性评测，不消耗外部 Token）。</p>
         </div>
-      </section>
-
-      <section class="card">
-        <div class="card-head"><span>CITATIONS (HYBRID RRF)</span></div>
-        <div class="cite-list" id="citeList">
-          <div class="empty-hint">命中知识库文档后，此处展示用于回答溯源的文档 ID 与标题。</div>
+        <div class="actions">
+          <label>Top-K
+            <select id="evalK">
+              <option>1</option>
+              <option selected>3</option>
+              <option>5</option>
+              <option>10</option>
+            </select>
+          </label>
+          <button id="runEval" class="button primary">▶ 运行评测</button>
+          <button id="exportEval" class="button outline" disabled>导出 JSON</button>
         </div>
-      </section>
-    </aside>
+      </div>
+      <div class="info-banner">
+        <b>指标说明</b> Recall 为标准相关文档集合的覆盖率；MRR 为首个相关切片的倒数排名；关键词与引用校验仅衡量基础覆盖，不等同于语义忠实度。
+      </div>
+      <div id="evalStatus" class="panel empty-state">
+        <span class="eyebrow">BASELINE / V1</span>
+        <h2>点击右上角运行评测</h2>
+        <p>完成后将展示汇总指标、三路策略对比与逐题召回明细。</p>
+      </div>
+      <div id="evalResults" class="hidden">
+        <div id="evalMetrics" class="metric-grid"></div>
+        <div class="panel">
+          <div class="panel-head">
+            <h2>检索策略对比</h2>
+            <span id="evalTime" class="small muted"></span>
+          </div>
+          <div id="evalComparison" class="table-wrap"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <h2>逐题明细</h2>
+            <div class="actions">
+              <select id="evalScope">
+                <option value="baseline">20 题基线</option>
+                <option value="challenge">4 题挑战集</option>
+              </select>
+              <select id="evalMode">
+                <option value="hybrid">Hybrid RRF</option>
+                <option value="bm25">BM25</option>
+                <option value="vector">TF-IDF</option>
+              </select>
+              <label class="small"><input type="checkbox" id="failOnly" /> 只看失败</label>
+            </div>
+          </div>
+          <div id="evalDetails" class="table-wrap"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <h2>路由判定明细</h2>
+            <span class="pill">独立探针 + 基线题</span>
+          </div>
+          <div id="routeDetails" class="table-wrap"></div>
+        </div>
+      </div>
+    </section>
   </main>
 
-  <script>
-    const messagesEl = document.getElementById('messages');
-    const queryInput = document.getElementById('queryInput');
-    const sendBtn = document.getElementById('sendBtn');
-    const chatForm = document.getElementById('chatForm');
-    const traceList = document.getElementById('traceList');
-    const citeList = document.getElementById('citeList');
-    const routeBadge = document.getElementById('routeBadge');
-    const threadLabel = document.getElementById('threadLabel');
-    const modeBadge = document.getElementById('modeBadge');
-
-    fetch('/healthz')
-      .then((r) => r.json())
-      .then((d) => {
-        modeBadge.textContent = `status: ${d.status} · mode: ${d.llm_mode}`;
-      })
-      .catch(() => {
-        modeBadge.textContent = 'offline';
-      });
-
-    function appendMsg(role, text) {
-      const div = document.createElement('div');
-      div.className = `msg ${role}`;
-      div.textContent = text;
-      messagesEl.appendChild(div);
-      messagesEl.scrollTop = messagesEl.scrollHeight;
-      return div;
-    }
-
-    function renderTraceAndGraph(meta) {
-      if (meta.thread_id) threadLabel.textContent = `thread: ${meta.thread_id}`;
-      if (meta.route) routeBadge.textContent = `route: ${meta.route}`;
-
-      const trace = meta.trace || [];
-      document.querySelectorAll('.g-node').forEach((n) => n.classList.remove('active', 'warn', 'ok'));
-      const mark = (name, cls) => {
-        const el = document.querySelector(`.g-node[data-node="${name}"]`);
-        if (el) el.classList.add(cls);
-      };
-
-      trace.forEach((step) => {
-        if (step.startsWith('router')) mark('router', 'active');
-        if (step.startsWith('direct_reply')) mark('direct_reply', 'ok');
-        if (step.startsWith('retrieve')) mark('retrieve', 'active');
-        if (step.startsWith('grade')) mark('grade', 'active');
-        if (step.startsWith('rewrite')) mark('rewrite', 'warn');
-        if (step.startsWith('generate')) mark('generate', 'ok');
-        if (step.startsWith('high_risk')) mark('high_risk_approval', meta.status === 'interrupted' ? 'warn' : 'ok');
-      });
-      if (meta.status === 'interrupted') mark('high_risk_approval', 'warn');
-
-      traceList.innerHTML = '';
-      if (!trace.length) {
-        traceList.innerHTML = '<div class="empty-hint">无轨迹记录</div>';
-      } else {
-        trace.forEach((t, idx) => {
-          const item = document.createElement('div');
-          item.className = 'trace-pill';
-          item.textContent = `${idx + 1}. ${t}`;
-          traceList.appendChild(item);
-        });
-      }
-
-      const cites = meta.citations || [];
-      citeList.innerHTML = '';
-      if (!cites.length) {
-        citeList.innerHTML = '<div class="empty-hint">本次路由未引用知识库文档（或未达到相关度阈值）。</div>';
-      } else {
-        cites.forEach((c) => {
-          const item = document.createElement('div');
-          item.className = 'cite-item';
-          if (typeof c === 'string') {
-            item.textContent = c;
-          } else {
-            item.innerHTML = `<div class="cite-head"><span>${c.title || c.doc_id}</span><span class="cite-id">${c.doc_id || ''}</span></div>`;
-          }
-          citeList.appendChild(item);
-        });
-      }
-    }
-
-    function appendHitlCard(threadId, payload) {
-      const card = document.createElement('div');
-      card.className = 'hitl-card';
-      const detail = typeof payload === 'string' ? payload : (payload.message || payload.action || JSON.stringify(payload));
-      card.innerHTML = `
-        <div class="hitl-title">⏸ LANGGRAPH INTERRUPT · 等待人工审批 (HITL)</div>
-        <div class="hitl-desc">${detail}</div>
-        <div class="hitl-actions">
-          <button class="btn-approve" type="button">批准执行 (Command.resume)</button>
-          <button class="btn-reject" type="button">拒绝操作</button>
+  <dialog id="modelDialog">
+    <form id="modelForm">
+      <div class="panel-head">
+        <div>
+          <span class="eyebrow">MODEL CONFIGURATION</span>
+          <h2>模型运行模式</h2>
         </div>
-      `;
-      const [approveBtn, rejectBtn] = card.querySelectorAll('button');
-      const handleDecision = async (approved) => {
-        approveBtn.disabled = true;
-        rejectBtn.disabled = true;
-        try {
-          const res = await fetch('/api/chat/resume', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              thread_id: threadId,
-              approved,
-              reviewer: 'web-operator',
-              note: approved ? 'Approved via workbench' : 'Rejected via workbench',
-            }),
-          });
-          const data = await res.json();
-          renderTraceAndGraph({
-            thread_id: threadId,
-            status: data.status,
-            route: data.route || 'high_risk',
-            trace: data.trace || [],
-            citations: data.citations || [],
-          });
-          appendMsg('assistant', data.answer || JSON.stringify(data));
-        } catch (err) {
-          appendMsg('assistant', `恢复执行失败：${err.message}`);
-        }
-      };
-      approveBtn.addEventListener('click', () => handleDecision(true));
-      rejectBtn.addEventListener('click', () => handleDecision(false));
-      messagesEl.appendChild(card);
-      messagesEl.scrollTop = messagesEl.scrollHeight;
-    }
+        <button type="button" id="closeModel" class="button outline">关闭</button>
+      </div>
+      <div class="dialog-content">
+        <label>模式
+          <select id="modelMode">
+            <option value="mock">Mock · 本地确定性演示（免 Key）</option>
+            <option value="server">Server · 服务端环境变量配置</option>
+            <option value="byok">BYOK · 自带 API Key（实时流式）</option>
+          </select>
+        </label>
+        <div id="byokFields" class="hidden">
+          <label>服务商<select id="provider"></select></label>
+          <label>模型名称<input id="modelName" maxlength="120" placeholder="例如 gpt-4o-mini / deepseek-chat" /></label>
+          <label>API Key<input id="apiKey" type="password" autocomplete="off" maxlength="512" placeholder="仅保存在当前页面内存" /></label>
+        </div>
+        <p class="muted small">BYOK 密钥仅驻留当前页面内存，刷新即销毁，不落库也不写入浏览器本地存储。</p>
+        <button class="button primary" type="submit">应用配置</button>
+      </div>
+    </form>
+  </dialog>
 
-    async function sendQuery(query) {
-      if (!query.trim()) return;
-      appendMsg('user', query);
-      queryInput.value = '';
-      sendBtn.disabled = true;
-
-      let assistantDiv = null;
-      let currentThreadId = null;
-
-      try {
-        const res = await fetch('/api/chat/stream', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ query }),
-        });
-
-        const reader = res.body.getReader();
-        const decoder = new TextDecoder('utf-8');
-        let buffer = '';
-        let currentEvent = 'message';
-
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split('\n');
-          buffer = lines.pop() || '';
-
-          for (const rawLine of lines) {
-            const line = rawLine.trim();
-            if (!line) {
-              currentEvent = 'message';
-              continue;
-            }
-            if (line.startsWith('event:')) {
-              currentEvent = line.slice(6).trim();
-              continue;
-            }
-            if (line.startsWith('data:')) {
-              const payload = line.slice(5).trim();
-              if (payload === '[DONE]') continue;
-              const obj = JSON.parse(payload);
-              if (currentEvent === 'meta') {
-                currentThreadId = obj.thread_id;
-                renderTraceAndGraph(obj);
-              } else if (currentEvent === 'interrupt') {
-                appendHitlCard(currentThreadId, obj);
-              } else if (obj.choices && obj.choices[0]?.delta?.content) {
-                if (!assistantDiv) assistantDiv = appendMsg('assistant', '');
-                assistantDiv.textContent += obj.choices[0].delta.content;
-                messagesEl.scrollTop = messagesEl.scrollHeight;
-              }
-            }
-          }
-        }
-      } catch (err) {
-        appendMsg('assistant', `请求失败：${err.message}`);
-      } finally {
-        sendBtn.disabled = false;
-      }
-    }
-
-    chatForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      sendQuery(queryInput.value);
-    });
-
-    document.querySelectorAll('.preset-btn').forEach((btn) => {
-      btn.addEventListener('click', () => sendQuery(btn.dataset.q));
-    });
-  </script>
+  <div id="toast" role="status" class="toast hidden"></div>
 </body>
 </html>
